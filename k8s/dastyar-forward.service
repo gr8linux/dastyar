@@ -1,0 +1,12 @@
+[Unit]
+Description=Dastyar local chat access
+
+[Service]
+Environment=DASTYAR_CONTEXT=kind-dastyar
+EnvironmentFile=-%h/.config/dastyar/forward.env
+ExecStart=kubectl --context ${DASTYAR_CONTEXT} -n dastyar-test port-forward --address 127.0.0.1 service/dastyar-chat 8080:8080
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

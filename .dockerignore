@@ -1,0 +1,8 @@
+# Only send application files to the image builder.
+**
+!requirements.txt
+!download_models.py
+!dastyar.py
+!transcript.py
+!chat_api.py
+!index.html

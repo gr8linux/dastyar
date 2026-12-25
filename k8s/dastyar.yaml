@@ -1,0 +1,182 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dastyar-test
+  labels:
+    app.kubernetes.io/part-of: dastyar
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models-v2
+  namespace: dastyar-test
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 16Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  namespace: dastyar-test
+  labels:
+    app.kubernetes.io/name: ollama
+    app.kubernetes.io/part-of: dastyar
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ollama
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ollama
+        app.kubernetes.io/part-of: dastyar
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.34.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: OLLAMA_HOST
+              value: 0.0.0.0:11434
+            - name: OLLAMA_MAX_LOADED_MODELS
+              value: "1"
+            - name: OLLAMA_MODEL
+              value: qwen3:8b
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              ollama serve &
+              server_pid=$!
+              until ollama list >/dev/null 2>&1; do
+                if ! kill -0 "$server_pid" 2>/dev/null; then
+                  wait "$server_pid"
+                  exit 1
+                fi
+                sleep 2
+              done
+              ollama show "$OLLAMA_MODEL" >/dev/null 2>&1 || ollama pull "$OLLAMA_MODEL"
+              wait "$server_pid"
+          ports:
+            - name: http
+              containerPort: 11434
+          resources:
+            requests:
+              cpu: 500m
+              memory: 5Gi
+            limits:
+              cpu: "4"
+              memory: 9Gi
+          readinessProbe:
+            httpGet:
+              path: /api/tags
+              port: http
+            periodSeconds: 5
+            failureThreshold: 12
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: ollama-models-v2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: dastyar-test
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: ollama
+  ports:
+    - name: http
+      port: 11434
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dastyar-chat
+  namespace: dastyar-test
+  labels:
+    app.kubernetes.io/name: dastyar-chat
+    app.kubernetes.io/part-of: dastyar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dastyar-chat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dastyar-chat
+        app.kubernetes.io/part-of: dastyar
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: dastyar-chat
+          image: dastyar-chat:voice-v2
+          imagePullPolicy: Never
+          env:
+            - name: DASTYAR_STT
+              value: nava
+            - name: DASTYAR_LLM
+              value: qwen3:8b
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 500m
+              memory: 2Gi
+            limits:
+              cpu: "4"
+              memory: 5Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      terminationGracePeriodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dastyar-chat
+  namespace: dastyar-test
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: dastyar-chat
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

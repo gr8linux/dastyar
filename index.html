@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dastyar · Local chat</title>
+<style>
+*{box-sizing:border-box}
+body{--paper:#fbfbf8;--card:white;--ink:#172e29;--soft:#667671;--line:#dce4df;--tint:#e5f4ed;--accent:#116b54;margin:0;color:var(--ink);background:var(--paper);font:15px Arial,Tahoma,sans-serif;display:flex;height:100dvh}
+body.dark{color-scheme:dark;--paper:#12201e;--card:#1b2c28;--ink:#edf5ee;--soft:#abc0b9;--line:#364c45;--tint:#20473c;--accent:#86ddbd}
+button,select,textarea{font:inherit;color:inherit;background:transparent;border:none}
+button,select{cursor:pointer} button{display:flex;align-items:center;gap:10px;border-radius:11px;padding:11px 13px}
+button:hover{background:var(--tint)}button:disabled,select:disabled{opacity:.55;cursor:default}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mark{fill:currentColor;stroke:none}
+aside{background:#123b32;color:#f2fff9;width:252px;flex:none;padding:26px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.brand{font-size:23px;font-weight:bold;letter-spacing:-.7px;display:flex;align-items:center;gap:10px;padding:0 10px 19px}
+.brand svg{color:#a7f2ce;width:34px;height:34px}
+aside button{width:100%;font-size:14px}aside button:hover,aside .active{background:#ffffff18}
+#fresh,#fresh:hover{background:#b3f3d4;color:#123b32;font-weight:bold;padding:13px 15px}
+small{font-size:11px;letter-spacing:1.6px;color:#a6c6ba;margin:19px 12px 0}
+#history{flex:1;overflow:auto}#history span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#empty{font-size:13px;padding:0 12px;color:#bad3c9;line-height:1.6}
+footer{border-top:1px solid #ffffff25;padding:20px 12px 5px;font-size:13px;display:flex;align-items:center;gap:10px}
+#dot{background:#edb968;width:8px;height:8px;border-radius:50%}#dot.on{background:#87ebba;box-shadow:0 0 0 4px #87ebba18}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;gap:10px;padding:18px 26px}
+select{font-weight:600;padding:10px 5px;max-width:60%;font-size:16px}option{background:var(--card)}
+#theme{margin-left:auto}
+#feed{overflow:auto;flex:1;min-height:0}
+.wrap{width:min(740px,92%);margin:auto}
+#hello{text-align:center;display:grid;align-content:center;justify-items:center;min-height:100%;padding:20px 0 6vh}
+#hello>.mark{color:var(--accent);width:68px;height:68px}
+h1{font: bold clamp(26px,3vw,38px)/1.6 Tahoma,Arial,sans-serif;margin:17px 0 3px}
+p{color:var(--soft);line-height:1.6;margin:0}
+#ideas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:36px 0 0;width:100%}
+#ideas button{background:var(--card);border:1px solid var(--line);border-radius:17px;flex-direction:column;align-items:flex-start;text-align:start;padding:19px;line-height:1.8;gap:15px}
+#ideas button:hover{border-color:var(--accent);transform:translateY(-2px)}
+#ideas svg{color:var(--accent);width:23px;height:23px}
+#ideas button:nth-child(2) svg{color:#c88735}
+#ideas button:nth-child(3) svg{color:#8575cb}
+form{padding:10px 0 16px}
+#box{display:flex;align-items:flex-end;gap:10px;border-radius:24px;padding:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 5px 25px #0f33290a}
+#box:focus-within{border-color:var(--accent)}
+textarea{resize:none;flex:1;min-width:0;outline:none;line-height:24px;font-size:16px;padding:10px;max-height:160px}
+#send{background:#126b52;color:white;border-radius:16px;padding:12px}
+#note{text-align:center;font-size:12px;margin-top:12px}
+.turn{margin:22px 0;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+.user{background:var(--tint);padding:11px 18px;border-radius:20px 20px 4px 20px;width:fit-content;max-width:87%;margin-left:auto}
+.assistant{padding:5px 8px}
+#menu,#close,[hidden]{display:none!important}
+@media(max-width:760px){
+aside{position:fixed;inset:0 auto 0 0;z-index:2;display:none;box-shadow:0 0 0 100vw #0005}body.open aside,#menu,#close{display:flex!important}
+#close{width:auto;margin-left:auto;padding:5px}header{padding:9px;gap:2px}
+#ideas{grid-template-columns:1fr;margin-top:20px;gap:8px}
+#ideas button{flex-direction:row;align-items:center;padding:11px}
+#hello{padding:10px 0}#hello>.mark{width:44px;height:44px}h1{margin-top:8px}
+}
+#mic{padding:12px;color:var(--accent);background:var(--tint);border-radius:16px}
+#mic.live{color:white;background:#b73944}
+#voiceNotice{font-size:13px;text-align:center;color:var(--accent);margin-bottom:6px}
+#voiceNotice:empty{display:none}
+.listen,#auto{font-size:13px;gap:6px;color:var(--soft);padding:7px 8px}
+.listen{margin-top:5px}
+.listen svg,#auto svg{width:17px;height:17px}
+#auto{margin-left:auto;white-space:nowrap}
+#auto[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+#theme{margin-left:0}
+header select{min-width:0}
+@media(max-width:540px){header{gap:0;padding:6px}header button{padding:9px}#auto{font-size:12px}#box{gap:5px;padding:8px}#model{font-size:14px;flex:1}}
+#voicebar{display:flex;align-items:center;gap:12px;margin:0 2px 9px}
+#talk{flex:none;padding:9px 16px;border-radius:22px;background:var(--accent);color:var(--paper);font-weight:bold;gap:7px}
+#talk[aria-pressed=true]{background:#b73944;color:white}
+#voiceNotice{margin:0;text-align:start;line-height:1.4}
+#voiceNotice:empty{display:block}
+#voiceNotice:empty:after{content:"Hands-free Persian conversation";color:var(--soft)}
+body.talking #box,body.talking .listen{display:none}
+body.talking #voicebar{padding:10px;background:var(--tint);border-radius:24px}
+#hands{background:var(--accent);color:var(--paper);font-weight:bold;border-radius:22px;gap:7px;white-space:nowrap;padding:10px 15px}
+#talk:not([aria-pressed=true]){background:var(--tint);color:var(--accent)}
+#hands[aria-pressed=true]{background:#b73944;color:white}
+body.talking #hands[aria-pressed=false],body.talking #talk[aria-pressed=false]{display:none}
+#voicebar{flex-wrap:wrap;gap:8px}
+#voiceNotice{flex:1;min-width:125px}
+#voiceNotice:empty:after{content:""}
+#level{display:none;width:68px;height:12px;accent-color:var(--accent)}
+body.free #level{display:block}
+body.free #ideas{display:none}
+body.free #note{color:var(--accent)}
+@media(max-width:480px){body.free #voiceNotice{flex-basis:100%}}
+.original{margin-top:5px;font-size:13px;color:var(--soft);white-space:normal}
+.original summary{cursor:pointer;width:fit-content}
+.original p{margin:4px 0;color:var(--ink)}
+#voiceOptions{display:none;align-items:center;justify-content:center;gap:14px;margin-bottom:8px;font-size:13px}
+body.free #voiceOptions{display:flex}
+#voiceOptions label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#barge{accent-color:var(--accent)}
+#skip{color:var(--accent);border:1px solid var(--line);padding:6px 12px}
+#recognizer{font-size:13px;border:1px solid var(--line);border-radius:16px;padding:8px;color:var(--ink);background:var(--card)}
+#voiceNotice:empty{display:none}
+#voiceOptions{flex-wrap:wrap}
+</style>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<path id="petal" d="M32 32Q9 12 32 0Q55 12 32 32"/>
+<symbol id="logo" viewBox="0 0 64 64"><use href="#petal"/><use href="#petal" transform="rotate(60 32 32)"/><use href="#petal" transform="rotate(120 32 32)"/><use href="#petal" transform="rotate(180 32 32)"/><use href="#petal" transform="rotate(240 32 32)"/><use href="#petal" transform="rotate(300 32 32)"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M20 14a5 5 0 0 1-5 5H9l-5 3V8a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5z"/></symbol>
+</defs></svg>
+<aside>
+<div class="brand"><svg class="mark"><use href="#logo"/></svg>Dastyar<button id="close" aria-label="Close sidebar">×</button></div>
+<button id="fresh"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>New chat</button>
+<small>RECENT CHATS</small>
+<div id="history"></div>
+<button id="clear"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></svg>Clear chat</button>
+<footer><i id="dot"></i><span id="status">Connecting…</span></footer>
+</aside>
+<main>
+<header>
+<button id="menu" aria-label="Open sidebar"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<select id="model" aria-label="Chat model"><option value="">Loading models…</option></select>
+<button id="auto" title="Read replies to typed messages aloud. Voice messages always get spoken replies."></button>
+<button id="theme" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button>
+</header>
+<section id="feed"><div class="wrap" id="hello">
+<svg class="mark"><use href="#logo"/></svg>
+<h1 dir="rtl" lang="fa">سلام، چطور می‌تونم کمکت کنم؟</h1>
+<p>Ask me anything in Persian or English.</p>
+<div id="ideas" dir="rtl" lang="fa">
+<button><svg viewBox="0 0 24 24"><path d="m12 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v5m-2.5-2.5h5"/></svg>یه داستان کوتاه درباره سفر به ماه بنویس</button>
+<button><svg viewBox="0 0 24 24"><path d="M9 18h6c0-4 4-4 4-9a7 7 0 1 0-14 0c0 5 4 5 4 9zm1 3h4"/></svg>هوش مصنوعی رو به زبان ساده توضیح بده</button>
+<button><svg viewBox="0 0 24 24"><path d="M2 5h12M8 2v3M5 8q2 5 7 8M12 5Q10 14 2 18m10 3 5-13 5 13m-8-4h6"/></svg>«خسته نباشی» رو به انگلیسی ترجمه کن</button>
+</div></div><div class="wrap" id="messages" role="log"></div></section>
+<form class="wrap"><div id="voiceOptions">
+<label><input id="barge" type="checkbox" autocomplete="off">Interrupt by voice</label>
+<button type="button" id="skip" disabled>Skip reply</button>
+</div><div id="voicebar">
+<button type="button" id="hands" aria-pressed="false" title="Automatic turns with optional voice interruption"><svg viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 1 1 18 0v4M3 13h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z"/></svg><span>Hands-free</span></button>
+<progress id="level" max="1" value="0" aria-label="Microphone level"></progress><button type="button" id="talk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></svg><span>Talk</span></button><select aria-label="Speech recognition" id="recognizer" title="Persian speech recognition">
+<option value="nava">Nava · Accurate</option>
+<option value="small">Whisper · Fast</option>
+</select><p id="voiceNotice" role="status"></p></div><div id="box">
+<textarea id="input" rows="1" dir="auto" maxlength="4000" placeholder="Message Dastyar…" aria-label="Message Dastyar"></textarea>
+<button type="button" id="mic" aria-label="Record Persian message" title="Record Persian message"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></svg></button>
+<button id="send" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+</div><p id="note">Runs locally · Chats are saved in this browser</p></form>
+</main>
+<script>
+const $=id=>document.getElementById(id), input=$('input'), model=$('model'), feed=$('feed')
+const key='dastyar.chats.v1'
+let chats=JSON.parse(localStorage.getItem(key)||'[]'), active=chats[0], controller
+document.body.classList.toggle('dark',localStorage.getItem('theme')==='dark')
+$('theme').onclick=()=>localStorage.setItem('theme',document.body.classList.toggle('dark')?'dark':'light')
+$('menu').onclick=()=>document.body.classList.add('open')
+$('close').onclick=()=>document.body.classList.remove('open')
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(chats))}
+ catch{$('note').textContent='Browser storage full. New messages may not be saved.'}
+}
+function controls(){
+ talk.disabled=!session&&!!(controller||recording||!model.value||input.value.trim())
+ hands.disabled=talk.disabled
+ auto.disabled=!!session
+ mic.disabled=!!controller||!!(recording&&!recording.live)
+ for(const b of $('ideas').children)b.disabled=!!recording
+ $('send').disabled=!controller&&(recording||!input.value.trim()||!model.value)
+ $('send').setAttribute('aria-label',controller?'Stop response':'Send message')
+ $('send').querySelector('path').setAttribute('d',controller?'M6 6h12v12H6z':'M12 20V4m-7 7 7-7 7 7')
+ model.disabled=!!controller||!!session
+ $('clear').hidden=!active
+}
+function sidebar(){
+ const list=$('history')
+ list.replaceChildren()
+ if(!chats.length)list.innerHTML='<p id="empty">Your conversations will appear here.</p>'
+ for(const chat of chats){
+  const b=document.createElement('button')
+  b.innerHTML='<svg><use href="#chat"/></svg><span dir="auto"></span>'
+  b.lastChild.textContent=chat.messages[0].content
+  if(chat===active)b.className='active'
+  b.onclick=()=>openChat(chat)
+  list.append(b)
+ }
+}
+function bubble(m){
+ const el=document.createElement('div')
+ el.dir='auto';el.className='turn '+m.role;el.textContent=m.content
+ if(m.role==='user'&&m.original){
+  const details=document.createElement('details')
+  details.className='original'
+  details.dir='ltr'
+  const label=document.createElement('summary')
+  label.textContent='Original transcript'
+  const raw=document.createElement('p')
+  raw.dir='auto'
+  raw.textContent=m.original
+  details.append(label,raw)
+  el.append(details)
+ }
+ $('messages').append(el)
+ if(m.role==='assistant'&&m.content)addSpeaker(el,m)
+ return el
+}
+function openChat(chat){
+ controller?.abort()
+ endTalk();dictated=false;correction=null
+ active=chat
+ $('hello').hidden=!!chat
+ $('messages').replaceChildren()
+ chat?.messages.forEach(bubble)
+ input.value='';input.style.height=''
+ sidebar();controls();$('close').click()
+ feed.scrollTop=feed.scrollHeight
+}
+$('fresh').onclick=()=>{openChat();input.focus()}
+$('clear').onclick=()=>{
+ if(active&&confirm('Delete this conversation from this browser?')){
+  chats=chats.filter(c=>c!==active);save();openChat()
+ }
+}
+input.oninput=()=>{
+ if(correction?.cleaned!==input.value.trim())correction=null
+ if(!input.value.trim())dictated=false
+ input.style.height='auto';input.style.height=input.scrollHeight+'px';controls()}
+input.onkeydown=e=>{
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+  e.preventDefault();if(!controller&&!$('send').disabled)input.form.requestSubmit()
+ }
+}
+for(const button of $('ideas').children)button.onclick=()=>{
+ dictated=false;input.value=button.textContent;input.oninput();input.focus()
+}
+input.form.onsubmit=async e=>{
+ e.preventDefault()
+ if(controller){controller.abort();return}
+ const text=input.value.trim()
+ if(!text||!model.value||recording)return
+ const speakReply=!!session||dictated||auto.getAttribute('aria-pressed')==='true'
+ if(speakReply)unlockSound()
+ stopAudio();notice.textContent=session?'Thinking…':''
+ const chat=active||{messages:[]}
+ const history=chat.messages.slice(-6).map(({role,content})=>({role,content}))
+ const question={role:'user',content:text},reply={role:'assistant',content:''}
+ if(correction?.cleaned===text)question.original=correction.original
+ active=chat
+ $('hello').hidden=true
+ bubble(question)
+ const out=bubble(reply);out.textContent='…'
+ feed.scrollTop=feed.scrollHeight
+ input.value='';controller=new AbortController();input.oninput()
+ const signal=controller.signal
+ const free=session?.free?session:null
+ const say=free?phrasePlayer(free):null
+ if(free)setResponding(free,true)
+ const timer=free?setTimeout(()=>{
+  if(session===free&&controller?.signal===signal){
+   interrupt(free)
+   statusFor(free,'Reply timed out · Listening again')
+  }
+ },90000):null
+ try{
+  const response=await fetch('/chat/stream',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({text,history,model:model.value,voice:!!session})})
+  if(!response.ok)throw Error()
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let pending='',complete=false
+  while(true){
+   const {value,done}=await reader.read()
+   if(done)break
+   const lines=(pending+value).split('\n');pending=lines.pop()
+   for(const line of lines){
+    const event=JSON.parse(line)
+    if(event.error)throw Error()
+    if(event.done)complete=true
+    if(signal.aborted)return
+    if(say&&event.text)say(event.text)
+    reply.content+=event.text||''
+   }
+   const follow=feed.scrollHeight-feed.scrollTop-feed.clientHeight<100
+   out.textContent=reply.content||'…'
+   if(follow)feed.scrollTop=feed.scrollHeight
+  }
+  if(!complete||!reply.content.trim())throw Error()
+  if(signal.aborted)return
+  chat.messages.push(question,reply)
+  chats=[chat,...chats.filter(c=>c!==chat)]
+  save();sidebar()
+  const speaker=addSpeaker(out,reply)
+  if(say)say('',true)
+  else if(speakReply)speaker.click()
+  if(feed.scrollHeight-feed.scrollTop-feed.clientHeight<140)feed.scrollTop=feed.scrollHeight
+ }catch(err){
+  if(free&&signal.aborted){
+   if(out.isConnected)out.textContent=reply.content||'Interrupted'
+   if(!chat.messages.length&&active===chat)active=undefined
+   return
+  }
+  if(free){
+   interrupt(free)
+   statusFor(free,'Reply unavailable · Listening again')
+  }
+  else if(session)endTalk()
+  if(out.isConnected){
+   out.textContent=signal.aborted?'Response stopped.':'Could not complete the reply. Try sending again.'
+   if(!free&&!input.value)input.value=text
+   if(!chat.messages.length)active=undefined
+  }
+ }finally{
+  if(timer)clearTimeout(timer)
+  if(controller?.signal===signal)controller=null
+  input.oninput()
+ }
+}
+async function connect(){
+ try{
+  const r=await fetch('/models')
+  const data=await r.json()
+  if(!r.ok||!data.models.length)throw Error()
+  const choice=localStorage.getItem('dastyar.model.v2')
+  const labels={'qwen3:8b':'Qwen3 8B','qwen3:4b-instruct':'Qwen3 4B Instruct','qwen3:1.7b':'Qwen3 1.7B','deepseek-r1:1.5b':'DeepSeek R1 1.5B'}
+  model.replaceChildren(...data.models.map(id=>new Option(labels[id]||id,id)))
+  model.value=data.models.includes(choice)?choice:data.models.includes(data.default)?data.default:data.models[0]
+  $('status').textContent='Local models ready';$('dot').className='on'
+  controls()
+ }catch{
+  $('status').textContent='Reconnecting…';$('dot').className=''
+  setTimeout(connect,4000)
+ }
+}
+model.onchange=()=>{localStorage.setItem('dastyar.model.v2',model.value);controls()}
+const mic=$('mic'), auto=$('auto'), notice=$('voiceNotice')
+let correction=null
+let recording=null, speech=null, session=null, dictated=false, output
+const talk=$('talk')
+// Hands-free keeps the input graph open while the model and speaker run.
+// Only a short rolling prefix is kept until the speech threshold is crossed.
+const hands=$('hands'), meter=$('level')
+function statusFor(s,text){
+ if(session===s)notice.textContent=text
+}
+const recognizer=$('recognizer')
+recognizer.value=localStorage.getItem('dastyar.asr')==='small'?'small':'nava'
+recognizer.onchange=()=>localStorage.setItem('dastyar.asr',recognizer.value)
+const skip=$('skip'),barge=$('barge')
+function setResponding(s,value){
+ s.responding=value
+ skip.disabled=!value
+ if(!value)meter.value=0
+}
+skip.onclick=()=>{
+ if(!session?.free||!session.responding)return
+ interrupt(session)
+ statusFor(session,'Listening · Your turn')
+}
+barge.onchange=()=>{
+ if(session?.source)statusFor(session,barge.checked?'Speaking · Talk to interrupt':'Speaking · Mic paused')
+}
+function interrupt(s){
+ setResponding(s,false)
+ s.turn?.abort()
+ s.turn=null
+ controller?.abort()
+ if(s.source){
+  s.source.onended=null
+  s.source.stop()
+  s.source.disconnect()
+  s.source=null
+ }
+}
+function continuous(s,r){
+ s.capture=r
+ recording=null
+ const live=()=>session===s
+ let frames=[],samples=0,voiced=0,quiet=0,started=false,floor=65
+ const reset=()=>{
+  frames=[];samples=voiced=quiet=0;started=false
+ }
+ for(const track of r.stream.getTracks()){
+  track.onended=()=>{if(live())endTalk('Microphone disconnected.')}
+ }
+ r.node.port.onmessage=({data})=>{
+  if(!live()||s.decoding)return
+  // Keep the stream open, but drop speaker echo and room noise during replies.
+  if((s.responding&&!barge.checked)||s.echoTail>0){
+   s.echoTail=Math.max(0,(s.echoTail||0)-data.length)
+   reset()
+   meter.value=0
+   return
+  }
+  let energy=0
+  for(const sample of data)energy+=sample*sample
+  const rms=Math.sqrt(energy/data.length)
+  if(frames.length%6===0||!started)meter.value=Math.min(1,rms/2500)
+  const threshold=Math.max(s.source?850:240,3*floor)
+  const loud=rms>threshold
+  if(!started&&!loud)floor=0.98*floor+0.02*Math.min(450,rms)
+  frames.push(data)
+  samples+=data.length
+  if(!started){
+   while(samples>8000)samples-=frames.shift().length
+   voiced=loud?voiced+data.length:Math.max(0,voiced-data.length/2)
+   if(voiced<(s.source?5000:2500))return
+   started=true
+   interrupt(s)
+   statusFor(s,'Hearing you…')
+  }
+  quiet=loud?0:quiet+data.length
+  if(quiet>=16000||samples>=480000){
+   const clip=new Blob(frames).slice(0,960000)
+   reset()
+   meter.value=0
+   recognizeTurn(s,clip)
+  }
+ }
+ statusFor(s,'Listening · Speak Persian')
+ controls()
+}
+async function voiceRequest(path,options){
+ // A previous aborted inference can still be finishing on the CPU.
+ for(let attempt=0;attempt<3;attempt++){
+  const signal=AbortSignal.any([options.signal,AbortSignal.timeout(45000)])
+  const result=await fetch(path,{...options,signal})
+  if(result.status!==429||attempt===2)return result
+  await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)))
+ }
+}
+async function recognizeTurn(s,clip){
+ const turn=s.turn=new AbortController()
+ s.decoding=true
+ statusFor(s,recognizer.value==='nava'?'Transcribing with Nava…':'Transcribing with Whisper…')
+ try{
+  const response=await voiceRequest('/voice/transcribe',{method:'POST',signal:turn.signal,
+   headers:{'Content-Type':'application/octet-stream','X-Speech-Model':recognizer.value},body:clip})
+  if(!response.ok)throw Error()
+  const result=await response.json()
+  const text=result.text?.trim()
+  if(session!==s||turn.signal.aborted)return
+  if(!text)return statusFor(s,'Listening · Please say that again')
+  if(/^(خداحافظ|خدا حافظ|پایان مکالمه|پایان گفتگو|پایان گفت‌وگو)[.!؟، ]*$/u.test(text)){
+   endTalk('Conversation ended.')
+   return
+  }
+  correction=result.original?{cleaned:text,original:result.original}:null
+  input.value=text.slice(0,4000)
+  input.form.requestSubmit()
+ }catch(err){
+  if(!turn.signal.aborted)statusFor(s,'Could not transcribe · Listening again')
+ }finally{s.decoding=false}
+}
+
+// Synthesize each phrase as soon as it arrives, keeping playback ordered.
+function phrasePlayer(s){
+ const turn=s.turn, signal=turn.signal
+ let pending='',queue=Promise.resolve(),spoken=false,failed=false
+ const valid=()=>session===s&&!signal.aborted
+ async function speak(text){
+  if(!valid())return
+  const response=await voiceRequest('/voice/speak',{method:'POST',signal,
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})
+  if(!response.ok)throw Error()
+  const audio=await output.decodeAudioData(await response.arrayBuffer())
+  if(!valid())return
+  if(output.state!=='running')throw Error()
+  const node=s.source=output.createBufferSource()
+  node.buffer=audio
+  node.connect(output.destination)
+  statusFor(s,barge.checked?'Speaking · Talk to interrupt':'Speaking · Mic paused')
+  await new Promise(resolve=>{
+   const guard=setTimeout(()=>{
+    if(valid()&&s.source===node){
+     node.stop()
+     failed=true
+     finish()
+    }
+   },(audio.duration+3)*1000)
+   const finish=()=>{
+    clearTimeout(guard)
+    signal.removeEventListener('abort',finish)
+    resolve()
+   }
+   signal.addEventListener('abort',finish,{once:true})
+   node.onended=finish
+   node.start()
+  })
+  if(!valid())return
+  node.disconnect()
+  s.source=null
+  s.echoTail=3200
+  statusFor(s,barge.checked?'Thinking · Talk to interrupt':'Preparing reply…')
+ }
+ function push(chunk,done=false){
+  pending+=chunk
+  while(pending){
+   const boundary=pending.search(/[.!?؟؛\n]|(?<=.{36})[،,]/u)
+   let cut=boundary<0?0:boundary+1
+   if(!cut&&pending.length>95){const space=pending.lastIndexOf(" ",95);cut=space>35?space:95}
+   if(!cut&&!done)break
+   const phrase=pending.slice(0,cut||pending.length).trim()
+   pending=pending.slice(cut||pending.length)
+   if(!/[\p{L}\p{N}]/u.test(phrase))continue
+   spoken=true
+   queue=queue.then(()=>speak(phrase)).catch(()=>{
+    if(valid()){
+     failed=true
+     statusFor(s,'Audio unavailable · Finishing text')
+    }
+   })
+  }
+  if(done)queue.then(()=>{
+   if(!valid())return
+   setResponding(s,false)
+   statusFor(s,failed?'Audio unavailable · Listening again':
+    spoken?'Listening · Your turn':'Listening · No readable reply')
+  })
+ }
+ return push
+}
+
+function unlockSound(){
+ if(!window.AudioContext)return
+ if(!output||output.state==='closed')output=new AudioContext()
+ if(output.state!=='running')output.resume().catch(()=>{})
+}
+function endTalk(message=''){
+ if(session){
+  interrupt(session)
+  if(session.capture)release(session.capture)
+  session.stream?.getTracks().forEach(t=>t.stop())
+  session=null
+ }
+ stopAudio()
+ cancelRecording()
+ document.body.classList.remove('talking','free')
+ $('note').textContent='Runs locally · Chats are saved in this browser'
+ hands.querySelector('span').textContent='Hands-free'
+ hands.setAttribute('aria-pressed','false')
+ meter.value=0
+ talk.querySelector('span').textContent='Talk'
+ talk.setAttribute('aria-pressed','false')
+ notice.textContent=message
+ controls()
+}
+hands.onclick=()=>beginVoice(true)
+talk.onclick=()=>beginVoice(false)
+function beginVoice(free){
+ if(session)return endTalk('Conversation ended.')
+ if(input.value.trim()||controller||recording||!model.value)return
+ unlockSound()
+ session={free}
+ document.body.classList.add('talking')
+ if(free){
+  document.body.classList.add('free')
+  barge.checked=false
+  skip.disabled=true
+  $('note').textContent='Wait for Listening · Say «خداحافظ» or press End to stop'
+ }
+ const button=free?hands:talk
+ button.querySelector('span').textContent='End'
+ button.setAttribute('aria-pressed','true')
+ mic.onclick()
+}
+const soundIcon='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
+function updateAuto(){
+ const on=localStorage.getItem('autoSpeak')==='yes'
+ auto.setAttribute('aria-pressed',String(on))
+ auto.innerHTML=soundIcon+(on?'Typed voice on':'Typed voice off')
+}
+auto.onclick=()=>{
+ const enabled=auto.getAttribute('aria-pressed')==='true'
+ if(enabled)stopAudio()
+ else unlockSound()
+ localStorage.setItem('autoSpeak',enabled?'no':'yes')
+ updateAuto()
+}
+updateAuto()
+function stopAudio(){
+ if(!speech)return
+ const {request,source,button}=speech
+ speech=null
+ request.abort()
+ if(source){source.onended=null;source.stop();source.disconnect()}
+ button.innerHTML=soundIcon+'Read aloud'
+}
+function addSpeaker(el,reply){
+ const b=document.createElement('button')
+ b.className='listen'
+ b.innerHTML=soundIcon+'Read aloud'
+ el.append(b)
+ b.onclick=async()=>{
+  if(recording)return
+  const same=speech?.button===b
+  stopAudio()
+  if(same)return
+  notice.textContent=''
+  unlockSound()
+  const item=speech={request:new AbortController(),button:b}
+  if(session)notice.textContent='Preparing spoken reply…'
+  b.textContent='Preparing… · Stop'
+  try{
+   const r=await voiceRequest('/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({text:reply.content}),signal:item.request.signal})
+   if(!r.ok)throw Error()
+   const buffer=await output.decodeAudioData(await r.arrayBuffer())
+   if(speech!==item)return
+   if(output.state!=='running')throw new DOMException('Playback blocked','NotAllowedError')
+   const source=item.source=output.createBufferSource()
+   source.buffer=buffer
+   source.connect(output.destination)
+   source.onended=()=>{
+    if(speech!==item)return
+    stopAudio()
+    if(session){
+     const current=session
+     setTimeout(()=>{if(session===current)mic.onclick()},350)
+    }
+   }
+   source.start()
+   b.textContent='■ Stop reading'
+   if(session)notice.textContent='Speaking…'
+  }catch(err){
+   if(speech!==item)return
+   endTalk()
+   notice.textContent=err.name==='NotAllowedError'?'Press Read aloud to start playback.':'Voice playback unavailable. Try again.'
+  }
+ }
+ return b
+}
+function release(r){
+ clearInterval(r.timer)
+ r.stream?.getTracks().forEach(track=>{
+  if(session?.stream===r.stream)track.enabled=false
+  else track.stop()
+ })
+ r.node?.disconnect()
+ if(r.context&&r.context.state!=='closed')r.context.close()
+}
+function cancelRecording(){
+ if(recording){
+  recording.request.abort()
+  release(recording)
+  recording=null
+ }
+ notice.textContent=''
+ mic.classList.remove('live')
+ mic.setAttribute('aria-label','Record Persian message')
+ mic.title='Record Persian message'
+ input.readOnly=false
+ controls()
+}
+async function transcribe(r){
+ if(recording!==r||!r.live)return
+ r.live=false
+ release(r)
+ mic.classList.remove('live')
+ mic.disabled=true
+ notice.textContent='Transcribing Persian…'
+ let message='',success=false
+ try{
+  if(r.count<4000)throw Error('Recording too short. Try again.')
+  const response=await voiceRequest('/voice/transcribe',{method:'POST',signal:r.request.signal,
+   headers:{'Content-Type':'application/octet-stream','X-Speech-Model':recognizer.value},body:new Blob(r.parts)})
+  if(!response.ok)throw Error('Could not transcribe. Try again.')
+  const result=await response.json()
+  if(recording!==r)return
+  if(!result.text?.trim())throw Error('No speech detected. Try again.')
+  const draft=[input.value.trim(),result.text].filter(Boolean).join(' ')
+  const original=[correction?.original||input.value.trim(),result.original||result.text].filter(Boolean).join(' ')
+  correction=original!==draft?{cleaned:draft,original}:null
+  input.value=draft.slice(0,4000)
+  dictated=true
+  success=draft.length<=4000
+  message=draft.length>4000?'Transcript shortened to 4000 characters.':'Review your message, then press send.'
+ }catch(err){message=err.message}
+ finally{
+  if(recording===r){
+   cancelRecording()
+   notice.textContent=message
+   input.oninput()
+   if(session&&success)input.form.requestSubmit()
+   else{
+    if(session)endTalk(message)
+    input.focus()
+   }
+  }
+ }
+}
+mic.onclick=async()=>{
+ if(recording)return transcribe(recording)
+ stopAudio()
+ unlockSound()
+ const r=recording={request:new AbortController(),parts:[],count:0,voiced:0,lastVoice:0}
+ input.readOnly=true
+ controls()
+ notice.textContent='Waiting for microphone permission…'
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error()
+  r.context=new AudioContext({sampleRate:16000})
+  await r.context.resume()
+  if(recording!==r)return
+  r.stream=session?.stream||await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})
+  if(recording!==r){release(r);return}
+  if(session){
+   session.stream=r.stream
+   for(const t of r.stream.getTracks())t.enabled=true
+  }
+  const code=`registerProcessor('pcm',class extends AudioWorkletProcessor{
+   process(inputs){
+    const samples=inputs[0][0]
+    if(samples)this.port.postMessage(Int16Array.from(samples,x=>Math.max(-1,Math.min(1,x))*32767))
+    return true
+   }
+  })`
+  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+  try{await r.context.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+  if(recording!==r)return
+  r.node=new AudioWorkletNode(r.context,'pcm')
+  r.node.port.onmessage=({data})=>{
+   if(recording!==r||!r.live)return
+   r.parts.push(data)
+   r.count+=data.length
+   if(session){
+    // Count 16 kHz samples above the speech threshold. Ignore brief clicks.
+    let energy=0
+    for(const x of data)energy+=x*x
+    if(energy>data.length*300*300){
+     r.voiced+=data.length
+     r.lastVoice=r.count
+    }
+    if(r.voiced>=2400&&r.count-r.lastVoice>=20000)return transcribe(r)
+    if(r.count>=240000&&r.voiced<2400)return endTalk('No speech detected. Tap Talk to retry.')
+   }
+   if(r.count>=480000)transcribe(r)
+  }
+  r.context.createMediaStreamSource(r.stream).connect(r.node).connect(r.context.destination)
+  if(session?.free)return continuous(session,r)
+  r.live=true
+  mic.disabled=false
+  mic.classList.add('live')
+  mic.setAttribute('aria-label','Stop recording')
+  mic.title='Stop recording'
+  const start=Date.now()
+  const tick=()=>{
+   const elapsed=Math.floor((Date.now()-start)/1000)
+   notice.textContent=session?'Listening… Pause to send.': 'Recording · '+elapsed+' / 30s · Tap mic to finish'
+   if(elapsed>=30)transcribe(r)
+  }
+  r.timer=setInterval(tick,250);tick()
+ }catch(err){
+  if(recording!==r)return
+  endTalk()
+  notice.textContent=err.name==='NotAllowedError'?'Allow microphone access in browser settings.':'Microphone unavailable. Try Chrome or Firefox on localhost.'
+ }
+}
+window.addEventListener('pagehide',()=>endTalk())
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&(session||recording))endTalk('Microphone stopped when you left the tab.')
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')endTalk()})
+
+openChat(active);connect()
+</script>
+</html>

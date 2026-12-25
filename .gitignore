@@ -1,0 +1,53 @@
+# Local Python and test state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+build/
+dist/
+*.egg-info/
+node_modules/
+
+# Speech models, private recordings, transcripts and generated output
+/models/
+/results/
+/recordings/
+/transcripts/
+/.ollama/
+*.onnx
+*.onnx.json
+*.safetensors
+*.gguf
+*.wav
+*.webm
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.log
+
+# Local credentials and overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.kubeconfig
+kubeconfig
+.kube/
+secrets/
+*.local.yaml
+*.local.yml
+
+# Editor files and local notes
+.DS_Store
+.vscode/
+.idea/
+*~
+/README copy.md
